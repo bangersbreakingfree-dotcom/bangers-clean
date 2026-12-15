@@ -2,32 +2,24 @@ import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { plans } from '@/lib/plans';
-function getNextEnrollmentTrialEnd() {
-  const now = new Date();
-  const year = now.getFullYear();
+function getNextBillingDate() {
+  const now = Date.now();
+  const year = new Date().getUTCFullYear();
+  const minimumBuffer = 35 * 60 * 1000;
 
-  const releases = [
-  {
-    cutoff: new Date(year, 2, 15, 23, 59, 59),
-    release: new Date(year, 2, 15, 23, 59, 59),
-  },
-  {
-    cutoff: new Date(year, 5, 15, 23, 59, 59),
-    release: new Date(year, 5, 15, 23, 59, 59),
-  },
-  {
-    cutoff: new Date(year, 8, 15, 23, 59, 59),
-    release: new Date(year, 8, 15, 23, 59, 59),
-  },
-  {
-    cutoff: new Date(year, 11, 15, 23, 59, 59),
-    release: new Date(year, 11, 15, 23, 59, 59),
-  },
-];
+  for (const y of [year, year + 1]) {
+    for (const month of [2, 5, 8, 11]) {
+      const billingDate = Date.UTC(
+        y, month, 15, 23, 59, 59
+      );
 
-  const nextRelease = releases.find((item) => now <= item.cutoff)?.release || new Date(year + 1, 3, 1, 0, 0, 0);
+      if (billingDate > now + minimumBuffer) {
+        return Math.floor(billingDate / 1000);
+      }
+    }
+  }
 
-  return Math.floor(nextRelease.getTime() / 1000);
+  throw new Error('Unable to calculate billing date');
 }
 export async function POST(request: Request) {
   try {
@@ -50,9 +42,13 @@ export async function POST(request: Request) {
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-const trialEnd = getNextEnrollmentTrialEnd();
+const billingDate = getNextBillingDate();
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
+      expires_at: Math.min(
+  Math.floor(Date.now() / 1000) + 86400,
+  billingDate - 60
+),
       line_items: [
         { price: priceId, quantity: 1 },
         {
@@ -87,12 +83,8 @@ const trialEnd = getNextEnrollmentTrialEnd();
         billingCycle: plan.billing,
       },
      subscription_data: {
-  trial_end: trialEnd,
-  trial_settings: {
-    end_behavior: {
-      missing_payment_method: 'cancel',
-    },
-  },
+  billing_cycle_anchor: billingDate,
+  proration_behavior: 'none',
   metadata: {
           brand: 'BANGERS',
           userId: body.userId || '',
