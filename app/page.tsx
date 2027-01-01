@@ -13,8 +13,6 @@ export default function HomePage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [content, setContent] = useState<SiteContent>(fallbackContent);
-const nextRelease = 'April 1, 2026';
-const enrollmentCloses = 'March 15, 2026';
   useEffect(() => {
     fetch('/api/content', { cache: 'no-store' })
       .then((res) => res.json())
@@ -296,8 +294,8 @@ const enrollmentCloses = 'March 15, 2026';
 
   <p className="text-neutral-400 text-sm leading-relaxed">
     Your membership reserves a spot in the next available BANGERS quarterly release.
-    Enrollment closes 15 days before each release. Billing occurs on the upcoming
-    release date, and your first print ships at the same time.
+    Your first payment is scheduled for the enrollment cutoff. Your first print ships
+    on the upcoming release date.
   </p>
 </div>
                   <button
@@ -352,7 +350,7 @@ const enrollmentCloses = 'March 15, 2026';
             </h2>
 
             <p className="text-neutral-400 text-xl leading-relaxed max-w-4xl mx-auto font-light">
-              BANGERS operates on a quarterly release model. Enrollment closes 15 days before each release, giving time to finalize edition counts, print, number, package, and ship every collector&apos;s print together.
+              BANGERS operates on a quarterly release model. Enrollment closes on the 15th of March, June, September, and December, giving time to finalize edition counts, print, number, package, and ship every collector&apos;s print together.
             </p>
           </div>
 
